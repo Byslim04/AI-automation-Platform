@@ -1,0 +1,140 @@
+{
+  "name": "AI Customer Support Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "customer-support",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-trigger-1",
+      "name": "Incoming Support Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/support",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"customer_id\": {{ $json.body.customer_id }},\n  \"message\": \"{{ $json.body.message }}\"\n}",
+        "options": {}
+      },
+      "id": "http-fastapi-2",
+      "name": "Classify via FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.requires_crm }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "if-crm-3",
+      "name": "Requires CRM Check?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "action",
+              "value": "escalated_to_crm"
+            },
+            {
+              "name": "category",
+              "value": "={{ $json.category }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-crm-4",
+      "name": "Route to CRM Queue",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [980, 200]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "action",
+              "value": "auto_reply_sent"
+            },
+            {
+              "name": "category",
+              "value": "={{ $json.category }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-auto-5",
+      "name": "Send Auto Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [980, 400]
+    }
+  ],
+  "connections": {
+    "Incoming Support Webhook": {
+      "main": [
+        [
+          {
+            "node": "Classify via FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify via FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Requires CRM Check?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requires CRM Check?": {
+      "main": [
+        [
+          {
+            "node": "Route to CRM Queue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Auto Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
