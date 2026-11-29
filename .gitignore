@@ -1,1 +1,15 @@
-
+pycache/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
+.pytest_cache/
+.coverage
+htmlcov/
+*.db
+*.sqlite3
+.DS_Store
+.idea/
+.vscode/
